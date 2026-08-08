@@ -16,10 +16,11 @@ jobs:
       token: ${{ secrets.PAT }}
       
   dns_check_improvements:
+    needs: fork-master
     uses: ./.github/workflows/_sync.yml
     secrets:
       fork-name: DanielEgbers/gatus
       fork-branch: dns_check_improvements
-      upstream-name: TwiN/gatus
-      upstream-branch: master
+      upstream-name: DanielEgbers/gatus
+      upstream-branch: fork-master
       token: ${{ secrets.PAT }}
