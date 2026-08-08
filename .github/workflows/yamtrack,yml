@@ -1,0 +1,25 @@
+name: Yamtrack
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: 0 0 * * *
+
+jobs:
+  dev:
+    uses: ./.github/workflows/_sync.yml
+    secrets:
+      fork-name: DanielEgbers/Yamtrack
+      fork-branch: dev
+      upstream-name: FuzzyGrim/Yamtrack
+      upstream-branch: dev
+      token: ${{ secrets.PAT }}
+
+  feature-markdown-support:
+    uses: ./.github/workflows/_sync.yml
+    secrets:
+      fork-name: DanielEgbers/Yamtrack
+      fork-branch: feature-markdown-support
+      upstream-name: FuzzyGrim/Yamtrack
+      upstream-branch: dev
+      token: ${{ secrets.PAT }}
