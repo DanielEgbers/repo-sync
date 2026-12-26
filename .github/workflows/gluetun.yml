@@ -14,6 +14,7 @@ jobs:
       upstream-name: qdm12/gluetun
       upstream-branch: master
       token: ${{ secrets.PAT }}
+      hard-force: true
 
   wiki:
     uses: ./.github/workflows/_sync.yml
