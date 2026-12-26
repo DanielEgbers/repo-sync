@@ -13,11 +13,25 @@ on:
         required: true
       token:
         required: true
+      ntfy-url:
+        required: false
+      ntfy-token:
+        required: false
+      ntfy-topic:
+        required: false
+      ntfy-title:
+        required: false
+      ntfy-details:
+        required: false
+      ntfy-tags:
+        required: false
 
 jobs:
   sync:
     name: sync fork
     runs-on: ubuntu-latest
+    env:
+      WITH_NTFY: ${{ secrets.ntfy-url != '' && secrets.ntfy-token != '' }}
     steps:
       - name: checkout fork
         uses: actions/checkout@v7
@@ -26,10 +40,38 @@ jobs:
           ref: ${{ secrets.fork-branch }}
           token: ${{ secrets.token }}
       - name: sync with upstream
+        id: sync
         uses: aormsby/Fork-Sync-With-Upstream-action@v3.4.3
         with:
           upstream_sync_repo: ${{ secrets.upstream-name }}
           upstream_sync_branch: ${{ secrets.upstream-branch }}
           target_sync_branch: ${{ secrets.fork-branch }}
-          git_config_pull_rebase: true
           target_branch_push_args: --force-with-lease
+          git_config_pull_rebase: true
+      - name: get commit message
+        id: commit
+        if: steps.sync.outputs.has_new_commits == 'true' && env.WITH_NTFY == 'true'
+        run: |
+          delimiter="EOF_$(openssl rand -hex 8)"
+          {
+            echo "message<<${delimiter}"
+            git log -1 --pretty=%B
+            echo "${delimiter}"
+          } >> "$GITHUB_OUTPUT"
+      - name: send ntfy notification
+        if: steps.sync.outputs.has_new_commits == 'true' && env.WITH_NTFY == 'true'
+        env:
+          NTFY_URL: ${{ secrets.ntfy-url }}
+          NTFY_TOKEN: ${{ secrets.ntfy-token }}
+          NTFY_TOPIC: ${{ secrets.ntfy-topic || 'repo-sync' }}
+          NTFY_TAGS: ${{ secrets.ntfy-tags || 'arrows_clockwise' }}
+          NTFY_TITLE: ${{ secrets.ntfy-title || format('{0}@{1} synced with {2}@{3}', secrets.fork-name, secrets.fork-branch, secrets.upstream-name, secrets.upstream-branch) }}
+          NTFY_DETAILS: ${{ secrets.ntfy-details || steps.commit.outputs.message }}
+        run: |
+          curl --fail --silent --show-error \
+            -H "Authorization: Bearer ${NTFY_TOKEN}" \
+            -H "Markdown: yes" \
+            -H "Title: ${NTFY_TITLE}" \
+            -H "Tags: ${NTFY_TAGS}" \
+            -d "${NTFY_DETAILS//\\n/$'\n'}" \
+            "${NTFY_URL%/}/${NTFY_TOPIC}"
